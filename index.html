@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TAP Navigator v1</title>
+  <style>
+    :root {
+      --bg: #f7f4ee;
+      --panel: #fffaf2;
+      --ink: #221f1a;
+      --muted: #6d675f;
+      --line: #ded5c8;
+      --accent: #7b3f2d;
+      --accent-soft: #f1ded4;
+      --warn: #8a5a00;
+      --warn-soft: #fff1c2;
+      --ok: #276749;
+      --ok-soft: #dff3e8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+
+    header {
+      padding: 24px;
+      border-bottom: 1px solid var(--line);
+      background: var(--panel);
+    }
+
+    main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 60px;
+    }
+
+    h1,
+    h2,
+    h3 {
+      margin: 0 0 10px;
+      line-height: 1.15;
+    }
+
+    p {
+      margin: 0 0 14px;
+    }
+
+    button,
+    .button {
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #fff;
+      border-radius: 999px;
+      padding: 10px 16px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button.secondary {
+      background: transparent;
+      color: var(--accent);
+    }
+
+    button.ghost {
+      background: transparent;
+      color: var(--ink);
+      border-color: var(--line);
+    }
+
+    .screen {
+      display: none;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    .hero {
+      max-width: 760px;
+      margin-bottom: 26px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin: 20px 0;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.4fr 0.8fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .card,
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 8px 24px rgba(70, 46, 20, 0.05);
+    }
+
+    .card h3 {
+      color: var(--accent);
+    }
+
+    .card.clickable {
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .card.clickable:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 30px rgba(70, 46, 20, 0.1);
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .eyebrow {
+      color: var(--accent);
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+
+    .status {
+      display: inline-flex;
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 12px;
+      font-weight: 800;
+      margin: 0 4px 8px 0;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .status.warn {
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+
+    .status.ok {
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+
+    .source-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .source {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      background: #fffdf8;
+    }
+
+    .source button {
+      margin-top: 8px;
+    }
+
+    .section {
+      margin: 22px 0;
+    }
+
+    .steps {
+      display: grid;
+      gap: 10px;
+      padding-left: 0;
+      list-style: none;
+    }
+
+    .steps li {
+      padding: 12px 14px;
+      border-left: 4px solid var(--accent);
+      background: #fffdf8;
+      border-radius: 12px;
+    }
+
+    .diagnostics {
+      display: grid;
+      gap: 10px;
+    }
+
+    .diagnostics button {
+      justify-content: flex-start;
+      border-radius: 14px;
+      width: 100%;
+      text-align: left;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(22, 17, 12, 0.45);
+    }
+
+    .modal.active {
+      display: flex;
+    }
+
+    .modal-content {
+      width: min(720px, 100%);
+      max-height: 88vh;
+      overflow: auto;
+      background: var(--panel);
+      border-radius: 20px;
+      border: 1px solid var(--line);
+      padding: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+    }
+
+    .modal-actions {
+      margin-top: 20px;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    @media (max-width: 800px) {
+      .grid,
+      .two-col {
+        grid-template-columns: 1fr;
+      }
+
+      header {
+        padding: 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="eyebrow">Pracovní prototyp</div>
+    <h1>TAP Navigator v1</h1>
+    <p class="muted">Role-based a situation-based navigace nad zdroji TAP/CZU. Nejde o produkční systém ani finální metodiku.</p>
+  </header>
+
+  <main>
+    <section id="screen-start" class="screen active">
+      <div class="hero">
+        <div class="eyebrow">Start</div>
+        <h2>Co právě řešíš?</h2>
+        <p>Vyber situaci. Navigator ti ukáže stručné vysvětlení, relevantní zdroje, souvislosti a další krok. Pokud je zdroj pracovní, šablonový nebo nejasný, uvidíš to přímo u něj.</p>
+      </div>
+
+      <div class="grid">
+        <article class="card clickable" onclick="showScreen('coach')">
+          <h3>Jsem nový kouč</h3>
+          <p>Potřebuji pochopit roli kouče, první týden, první měsíc a základní nástroje TAP.</p>
+          <button>Začít orientaci kouče</button>
+        </article>
+        <article class="card clickable" onclick="showScreen('lc')">
+          <h3>Tvořím Learning Contract</h3>
+          <p>Chci propojit osobní cíle, četbu, praxi, reflexi a důkazy v portfoliu.</p>
+          <button>Projít LC flow</button>
+        </article>
+        <article class="card clickable" onclick="showScreen('rocket')">
+          <h3>Řeším Rocket Model / metriky</h3>
+          <p>Potřebuji vysvětlit smysl modelu, metrik a najít další koučovací krok.</p>
+          <button>Otevřít diagnostiku</button>
+        </article>
+      </div>
+
+      <div class="panel">
+        <h3>Sekundární vstupy</h3>
+        <p class="muted">Tyto vstupy jsou v prototypu zatím informační, ne kompletní funkce.</p>
+        <button class="secondary" onclick="openModal('Statusy zdrojů', statusContent)">Zdroje podle statusu</button>
+        <button class="secondary" onclick="openModal('Metodická mapa', mapContent)">Metodická mapa</button>
+        <button class="secondary" onclick="openModal('Co je zatím nejasné', uncertaintyContent)">Co je zatím nejasné</button>
+      </div>
+    </section>
+
+    <section id="screen-coach" class="screen">
+      <button class="ghost" onclick="showScreen('start')">Zpět na Start</button>
+      <div class="section two-col">
+        <div class="panel">
+          <div class="eyebrow">Scénář 1</div>
+          <h2>Jsem nový kouč</h2>
+          <h3>Co řešíš</h3>
+          <p>Nastupuješ do TAP a potřebuješ pochopit, co se od kouče čeká, jaká je tvoje role a jak se rychle zorientovat v metodice.</p>
+          <h3>Minimum porozumění</h3>
+          <p>Kouč v TAP není expert, který dodává hotové odpovědi. Je facilitátor učení: vytváří prostor, otázky a rytmus, ve kterém tým přebírá odpovědnost za vlastní učení.</p>
+        </div>
+        <aside class="panel">
+          <h3>Další krok</h3>
+          <p>Připrav si 3 koučovací otázky pro první TS nebo 1:1.</p>
+          <ul>
+            <li>Kde má tým převzít větší odpovědnost?</li>
+            <li>Co potřebuju jen zrcadlit, ne vyřešit za ně?</li>
+            <li>Jak poznáme, že se z této zkušenosti opravdu učíme?</li>
+          </ul>
+        </aside>
+      </div>
+
+      <div class="section panel">
+        <h3>Doporučený průchod</h3>
+        <ol class="steps">
+          <li>Pochop roli kouče.</li>
+          <li>Zorientuj se v prvním týdnu.</li>
+          <li>Propoj první měsíc s nástroji TS, LC, Rocket Model a portfolia.</li>
+          <li>Připrav si osobní adaptační plán.</li>
+        </ol>
+      </div>
+
+      <div class="section two-col">
+        <div class="panel">
+          <h3>Content cards</h3>
+          <article class="card">
+            <h3>Jsi facilitátor učení, ne dodavatel odpovědí.</h3>
+            <p>Tvoje role je pomáhat týmu učit se z praxe, reflexe, dialogu a experimentů. Nemáš za tým přebírat odpovědnost.</p>
+          </article>
+          <article class="card">
+            <h3>Neuč se všechny dokumenty. Pochop vztahy mezi nástroji.</h3>
+            <p>V prvním měsíci potřebuješ vědět, jak spolu souvisí TS, LC, Rocket Model, portfolia a reflexe.</p>
+          </article>
+        </div>
+        <aside class="panel">
+          <h3>Zdroje</h3>
+          <div class="source-list">
+            <div class="source">
+              <span class="status">kandidát zdroje pravdy</span>
+              <strong>Průvodce pro kouče_září25.md</strong>
+              <p>Role kouče, mindset, facilitace, TS, LC a koučovací praxe.</p>
+              <button class="secondary" onclick="openModal('Průvodce pro kouče_září25.md', coachGuideContent)">Source card</button>
+            </div>
+            <div class="source">
+              <span class="status warn">pracovní procesní zdroj</span>
+              <strong>Adaptační program nových koučů</strong>
+              <p>Časová osa adaptace, buddy, supervize a první měsíce v roli.</p>
+              <button class="secondary" onclick="openModal('Adaptační program nových koučů', adaptationContent)">Source card</button>
+            </div>
+            <div class="source">
+              <span class="status warn">pracovní rozcestník</span>
+              <strong>TAP Playbook (1).md</strong>
+              <p>Širší kontext procesů TAP.</p>
+              <button class="secondary" onclick="openModal('TAP Playbook (1).md', playbookContent)">Source card</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="screen-lc" class="screen">
+      <button class="ghost" onclick="showScreen('start')">Zpět na Start</button>
+      <div class="section two-col">
+        <div class="panel">
+          <div class="eyebrow">Scénář 2</div>
+          <h2>Tvořím Learning Contract</h2>
+          <h3>Co řešíš</h3>
+          <p>Máš vytvořit nebo aktualizovat LC a potřebuješ pochopit, jak propojit cíle, četbu, praxi, reflexi a portfolio.</p>
+          <h3>Minimum porozumění</h3>
+          <p>Learning Contract není formulář. Je to osobní vzdělávací plán na semestr. Má ukázat, co se chceš naučit, jakou teorii použiješ, kde ji ověříš v praxi a jak doložíš výsledek.</p>
+        </div>
+        <aside class="panel">
+          <h3>Další krok</h3>
+          <p>Ke každému cíli v LC doplň jednu knihu, jeden experiment, jeden důkaz v portfoliu a jednu reflexní otázku.</p>
+        </aside>
+      </div>
+
+      <div class="section panel">
+        <h3>Doporučený průchod</h3>
+        <ol class="steps">
+          <li>Pojmenuj, co se chceš tento semestr naučit.</li>
+          <li>Vyber knihu nebo teorii, která ti pomůže.</li>
+          <li>Navrhni praktický experiment.</li>
+          <li>Urči, jak výsledek zreflektuješ a kam ho zapíšeš.</li>
+        </ol>
+      </div>
+
+      <div class="section two-col">
+        <div class="panel">
+          <h3>Content cards</h3>
+          <article class="card">
+            <h3>Learning Contract je plán učení na semestr.</h3>
+            <p>LC má propojit to, co se chceš naučit, s knihou, praxí, experimentem, reflexí a důkazem v portfoliu.</p>
+          </article>
+          <article class="card">
+            <h3>Kniha má skončit v akci, ne jen v eseji.</h3>
+            <p>Esej má ukázat, co sis z teorie vzal/a, jak to souvisí s LC a jaký action point z toho vzniká.</p>
+          </article>
+        </div>
+        <aside class="panel">
+          <h3>Zdroje</h3>
+          <div class="source-list">
+            <div class="source">
+              <span class="status ok">šablona / místo zápisu</span>
+              <strong>Individuální portfolio - LC</strong>
+              <p>Šablona pro vytvoření Learning Contractu.</p>
+              <button class="secondary" onclick="openModal('Individuální portfolio - LC', lcSourceContent)">Source card</button>
+            </div>
+            <div class="source">
+              <span class="status">policy / metodický úvod</span>
+              <strong>Book of Book - úvod</strong>
+              <p>Smysl četby, eseje a ATP.</p>
+              <button class="secondary" onclick="openModal('Book of Book - úvod', bobContent)">Source card</button>
+            </div>
+            <div class="source">
+              <span class="status">kandidát zdroje pravdy</span>
+              <strong>Průvodce studijním plánem</strong>
+              <p>Kontext ročníku, semestru a studijní cesty.</p>
+              <button class="secondary" onclick="openModal('Průvodce studijním plánem', studyPlanContent)">Source card</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="screen-rocket" class="screen">
+      <button class="ghost" onclick="showScreen('start')">Zpět na Start</button>
+      <div class="section two-col">
+        <div class="panel">
+          <div class="eyebrow">Scénář 3</div>
+          <h2>Řeším Rocket Model / metriky</h2>
+          <h3>Co řešíš</h3>
+          <p>Tým nerozumí Rocket Modelu, neplní metriky, nebo je plní formálně bez skutečného učení.</p>
+          <h3>Minimum porozumění</h3>
+          <p>Rocket Model není jen tabulka metrik. Je to diagnostická mapa rozvoje jednotlivce, týmu a týmové společnosti. Metrika je signál k učení, ne cíl sama o sobě.</p>
+        </div>
+        <aside class="panel">
+          <h3>Diagnostika</h3>
+          <div class="diagnostics">
+            <button onclick="setDiagnosis('smysl')">Nerozumíme smyslu modelu</button>
+            <button onclick="setDiagnosis('metriky')">Neplníme metriky</button>
+            <button onclick="setDiagnosis('formalni')">Plníme formálně bez učení</button>
+          </div>
+        </aside>
+      </div>
+
+      <div class="section panel">
+        <h3>Doporučený další krok</h3>
+        <p id="diagnosis-output">Vyber diagnostickou volbu. Prototyp upraví doporučený další krok podle situace týmu.</p>
+      </div>
+
+      <div class="section two-col">
+        <div class="panel">
+          <h3>Content cards</h3>
+          <article class="card">
+            <h3>Rocket Model není jen tabulka metrik.</h3>
+            <p>Když metrika nevychází, není to jen chyba v evidenci. Je to signál pro otázku: co se neučíme, neděláme nebo nereflektujeme?</p>
+          </article>
+          <article class="card">
+            <h3>Neučíme se jen ze zkušenosti, ale z reflexe zkušenosti.</h3>
+            <p>Reflexe má převést zkušenost na pojmenované učení a další akční krok.</p>
+          </article>
+        </div>
+        <aside class="panel">
+          <h3>Zdroje</h3>
+          <div class="source-list">
+            <div class="source">
+              <span class="status warn">model s více reprezentacemi</span>
+              <strong>Rocket Model CSV + PNG</strong>
+              <p>Procesy, úrovně rozvoje a metriky.</p>
+              <button class="secondary" onclick="openModal('Rocket Model', rocketContent)">Source card</button>
+            </div>
+            <div class="source">
+              <span class="status ok">evidence / příklad</span>
+              <strong>Týmové a individuální portfolio</strong>
+              <p>Kde se metriky a výstupy reálně evidují.</p>
+              <button class="secondary" onclick="openModal('Portfolia', portfolioContent)">Source card</button>
+            </div>
+            <div class="source">
+              <span class="status ok">šablona + mechanismus učení</span>
+              <strong>Reflexe a semestrální reflexe</strong>
+              <p>Přenos zkušenosti na učení a akční krok.</p>
+              <button class="secondary" onclick="openModal('Reflexe', reflectionContent)">Source card</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <div id="modal" class="modal" onclick="closeModal(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <h2 id="modal-title"></h2>
+      <div id="modal-body"></div>
+      <div class="modal-actions">
+        <button onclick="closeModal()">Zavřít</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const statusContent = `
+      <p><strong>Kandidát zdroje pravdy:</strong> lze použít, ale finální potvrzení je potřeba.</p>
+      <p><strong>Pracovní rozcestník:</strong> dobrý start, ne jediná autorita.</p>
+      <p><strong>Šablona / místo zápisu:</strong> pracovní artefakt nebo místo evidence.</p>
+      <p><strong>Evidence / příklad:</strong> ukazuje praxi, ale nemusí být metodický výklad.</p>
+      <p><strong>Ověřit s ownerem:</strong> nepoužívat jako finální pravdu.</p>
+    `;
+
+    const mapContent = `
+      <p>První verze mapy stojí na pěti vrstvách: role, situace, metodika, zdroj a akce.</p>
+      <p>Rocket Model je důležitá metodická vrstva, ale není jediný navigační princip.</p>
+    `;
+
+    const uncertaintyContent = `
+      <ul>
+        <li>Průvodce pro kouče existuje ve dvou verzích.</li>
+        <li>Rocket Model má více reprezentací: PNG a CSV.</li>
+        <li>Harmonogramy mají nejasnou aktuální verzi.</li>
+        <li>Reading Plan.md není dostatečný textový metodický zdroj.</li>
+      </ul>
+    `;
+
+    const coachGuideContent = `
+      <p><span class="status">kandidát zdroje pravdy</span></p>
+      <p><strong>Kdy použít:</strong> role kouče, mindset, facilitace, TS, LC a koučovací praxe.</p>
+      <p><strong>Pozor:</strong> existuje druhá verze průvodce. Status je potřeba potvrdit.</p>
+    `;
+
+    const adaptationContent = `
+      <p><span class="status warn">pracovní procesní zdroj</span></p>
+      <p><strong>Kdy použít:</strong> časová osa adaptace, buddy, supervize a první měsíce v roli.</p>
+      <p><strong>Pozor:</strong> název souboru je poškozený kódováním a aktuálnost je potřeba potvrdit.</p>
+    `;
+
+    const playbookContent = `
+      <p><span class="status warn">pracovní rozcestník</span></p>
+      <p><strong>Kdy použít:</strong> širší kontext procesů TAP.</p>
+      <p><strong>Nepoužívat jako:</strong> jedinou autoritu pro všechny oblasti.</p>
+    `;
+
+    const lcSourceContent = `
+      <p><span class="status ok">šablona / místo zápisu</span></p>
+      <p><strong>Kdy použít:</strong> když potřebuješ LC skutečně vyplnit.</p>
+      <p><strong>Pozor:</strong> CSV kombinuje instrukce, šablonu a možná data.</p>
+    `;
+
+    const bobContent = `
+      <p><span class="status">policy / metodický úvod</span></p>
+      <p><strong>Kdy použít:</strong> smysl četby, eseje a ATP.</p>
+      <p><strong>Pozor:</strong> CSV forma zhoršuje čitelnost pro běžného uživatele.</p>
+    `;
+
+    const studyPlanContent = `
+      <p><span class="status">kandidát zdroje pravdy</span></p>
+      <p><strong>Kdy použít:</strong> kontext ročníku, semestru a studijní cesty.</p>
+      <p><strong>Pozor:</strong> aktuálnost vůči předmětům a ČZU je potřeba potvrdit.</p>
+    `;
+
+    const rocketContent = `
+      <p><span class="status warn">model s více reprezentacemi</span></p>
+      <p><strong>Kdy použít:</strong> procesy, úrovně rozvoje a metriky.</p>
+      <p><strong>Pozor:</strong> PNG reprezentace není textově analyzovaná a je potřeba ji ručně ověřit.</p>
+    `;
+
+    const portfolioContent = `
+      <p><span class="status ok">evidence / příklad</span></p>
+      <p><strong>Kdy použít:</strong> když potřebuješ zjistit, kde se metriky a výstupy reálně evidují.</p>
+      <p><strong>Pozor:</strong> evidence není sama o sobě metodický výklad.</p>
+    `;
+
+    const reflectionContent = `
+      <p><span class="status ok">šablona + mechanismus učení</span></p>
+      <p><strong>Kdy použít:</strong> když tým potřebuje převést zkušenost na učení a akční krok.</p>
+      <p><strong>Pozor:</strong> reflexe nemá být jen reporting.</p>
+    `;
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach((screen) => screen.classList.remove('active'));
+      document.getElementById(`screen-${id}`).classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openModal(title, html) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = html;
+      document.getElementById('modal').classList.add('active');
+    }
+
+    function closeModal(event) {
+      if (!event || event.target.id === 'modal') {
+        document.getElementById('modal').classList.remove('active');
+      }
+    }
+
+    function setDiagnosis(type) {
+      const output = document.getElementById('diagnosis-output');
+      const texts = {
+        smysl: 'Vysvětli tři úrovně modelu: jednotlivec, tým, týmová společnost. Pak vyber jeden konkrétní proces a ukaž, kde se projevuje v praxi.',
+        metriky: 'Zjisti, jestli jde o neporozumění, kapacitu, motivaci, nebo chybějící reflexi. Potom vyber jednu metriku a najdi související portfolio nebo reflexi.',
+        formalni: 'Vezmi jednu splněnou položku a zeptej se: co jsme udělali, co jsme se naučili, co měníme příště?'
+      };
+      output.textContent = texts[type];
+    }
+  </script>
+</body>
+</html>
